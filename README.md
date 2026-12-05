@@ -15,6 +15,12 @@
 /etc/init.d/zapret2 stop && wget https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/Megafon/install.sh && chmod 777 install.sh && sh install.sh
 ```
 
+- **DomRu**
+```
+/etc/init.d/zapret2 stop && wget https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/DomRu/install.sh && chmod 777 install.sh && sh install.sh
+```
+
+
 ## Сочи
 
 - **Dtel**
