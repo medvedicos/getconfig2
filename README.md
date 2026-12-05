@@ -59,5 +59,5 @@
 
 - **Омские Кабельные Сети (OKS) (Омск)**
 ```
-/etc/init.d/zapret2 stop && wget https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/Omsk/OKS/install.sh && chmod 777 install.sh && sh install.sh
+/etc/init.d/zapret2 stop && wget https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/OKS/install.sh && chmod 777 install.sh && sh install.sh
 ```
