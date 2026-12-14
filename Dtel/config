@@ -21,7 +21,7 @@ DESYNC_MARK_POSTNAT=0x20000000
 
 NFQWS2_ENABLE=1
 NFQWS2_PORTS_TCP=443,2053,2083,2087,2096,8443
-NFQWS2_PORTS_UDP=19294-19344,50000-50100
+NFQWS2_PORTS_UDP=443,19294-19344,50000-50100
 NFQWS2_TCP_PKT_OUT=25
 NFQWS2_TCP_PKT_IN=10
 NFQWS2_UDP_PKT_OUT=6
@@ -29,6 +29,7 @@ NFQWS2_UDP_PKT_IN=0
 
 NFQWS2_OPT="
 --lua-init=@/opt/zapret2/lua/blobs.lua
+--filter-udp=443 --filter-l7=quic --hostlist-domains=googlevideo.com --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6 --new
 --filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --lua-desync=fake:blob=active_discord:repeats=6 --new
 --filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=play.google.com --lua-desync=multidisorder:pos=1,sniext+1,host+1,midsld-2,midsld,midsld+2,endhost-1 --lua-desync=fake:blob=tls_sferum:badsum:tcp_seq=-10000:tcp_ack=-66000:repeats=4 --new
 --filter-tcp=443,2053,2083,2087,2096,8443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=twimg.com,x.com,twitter.com,t.co,discord.com,discord.gg,discord.media,discordapp.com,discordapp.net,gateway.discord.gg,cdn.discordapp.com,updates.discord.com,discordcdn.com,dis.gd --lua-desync=fakedsplit:pos=1:tcp_ack=-66000 --new
