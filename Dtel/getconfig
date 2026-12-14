@@ -2,18 +2,101 @@
 
 START=99
 
-start () {
-	/etc/init.d/zapret2 stop
-	DOMAINS=https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/Dtel/config
-	while true; do
-		if curl -m 3 github.com; then
-			curl -f $DOMAINS --output /opt/zapret2/config
-			break
-		else
-			sleep 10
-		fi
-	done
-	
-    /etc/init.d/zapret2 start
-    
+getconfig_log() {
+    printf '%s\n' "getconfig: $*" >&2
+    if command -v logger >/dev/null 2>&1; then
+        logger -t getconfig "$*" || :
+    fi
 }
+
+getconfig_wait_running() {
+    attempts=0
+    while [ "$attempts" -lt 5 ]; do
+        if "$service" running >/dev/null 2>&1; then
+            sleep 1
+            "$service" running >/dev/null 2>&1 && return 0
+        else
+            sleep 1
+        fi
+        attempts=$((attempts + 1))
+    done
+    return 1
+}
+
+start() (
+    umask 077
+    url='https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/Dtel/config'
+    config=/opt/zapret2/config
+    backup="${config}.previous"
+    service=/etc/init.d/zapret2
+    lock=/var/run/getconfig.lock
+
+    if [ ! -f "$config" ] || [ -L "$config" ] || [ ! -x "$service" ] || [ -d "$backup" ]; then
+        getconfig_log 'expected an installed zapret2 and a regular config file'
+        exit 1
+    fi
+    if ! mkdir "$lock"; then
+        getconfig_log 'cannot acquire the updater lock; not touching the service'
+        exit 1
+    fi
+
+    stage=
+    trap '[ -z "$stage" ] || rm -rf "$stage"; rmdir "$lock"' 0
+    trap 'exit 1' HUP INT TERM
+    stage=$(mktemp -d "${config}.update.XXXXXX") || exit 1
+    candidate="$stage/config"
+
+    if ! curl -fsSL --connect-timeout 5 --max-time 15 \
+        --retry 2 --retry-max-time 30 --output "$candidate" "$url"; then
+        getconfig_log 'download failed; keeping the current config'
+        exit 1
+    fi
+    if [ ! -s "$candidate" ] || ! /bin/sh -n "$candidate" ||
+        ! grep -q '^NFQWS2_ENABLE=' "$candidate" ||
+        ! grep -q '^NFQWS2_OPT=' "$candidate"; then
+        getconfig_log 'downloaded config failed validation; keeping the current config'
+        exit 1
+    fi
+
+    cmp -s "$candidate" "$config"
+    case $? in
+        0)
+            # Installation can call this after stopping zapret2.
+            if "$service" running >/dev/null 2>&1; then
+                exit 0
+            fi
+            if "$service" start && getconfig_wait_running; then
+                exit 0
+            fi
+            getconfig_log 'unchanged config; zapret2 did not start'
+            exit 1
+            ;;
+        1) ;;
+        *)
+            getconfig_log 'cannot compare configs; not touching the service'
+            exit 1
+            ;;
+    esac
+
+    if ! cp -p "$config" "$stage/previous" ||
+        ! mv -f "$stage/previous" "$backup" ||
+        ! mv -f "$candidate" "$config"; then
+        getconfig_log 'cannot save or replace the config; not restarting'
+        exit 1
+    fi
+
+    if "$service" restart && getconfig_wait_running; then
+        getconfig_log 'updated config; previous config retained'
+        exit 0
+    fi
+
+    getconfig_log 'zapret2 did not start with the new config; rolling back'
+    if ! cp -p "$backup" "$stage/restore" || ! mv -f "$stage/restore" "$config"; then
+        getconfig_log "rollback failed; previous config is at $backup"
+        exit 1
+    fi
+    if ! "$service" restart || ! getconfig_wait_running; then
+        getconfig_log 'previous config restored, but zapret2 did not restart'
+    fi
+    exit 1
+)
