@@ -1,0 +1,56 @@
+#!/bin/sh /etc/rc.common
+
+START=98
+
+getexclude_log() {
+    printf '%s\n' "getexclude: $*" >&2
+    if command -v logger >/dev/null 2>&1; then
+        logger -t getexclude "$*" || :
+    fi
+}
+
+start() (
+    url=https://raw.githubusercontent.com/medvedicos/getconfig2/refs/heads/main/zapret-hosts-user-exclude.txt
+    dir=/opt/zapret2/ipset
+    dest="$dir/zapret-hosts-user-exclude.txt"
+
+    if [ -L "$dest" ] || [ -d "$dest" ]; then
+        getexclude_log "not replacing non-regular list: $dest"
+        exit 1
+    fi
+    mkdir -p "$dir" || exit 1
+    tmp=$(mktemp "$dir/.hosts-exclude.XXXXXX") || exit 1
+    trap 'rm -f "$tmp"' 0
+    trap 'exit 1' HUP INT TERM
+
+    if ! curl -fsSL --connect-timeout 5 --max-time 15 --retry 2 --retry-max-time 30 \
+        --output "$tmp" "$url"; then
+        getexclude_log 'download failed; keeping the current list'
+        exit 1
+    fi
+    if ! LC_ALL=C awk '
+        /^[[:space:]]*($|#)/ { next }
+        /^[[:space:]]*[[:alnum:]_.^:*-]+(\/[0-9]+)?[[:space:]]*$/ { found=1; next }
+        { invalid=1 }
+        END { exit (!found || invalid) }
+    ' "$tmp"; then
+        getexclude_log 'invalid or empty download; keeping the current list'
+        exit 1
+    fi
+
+    if [ -f "$dest" ]; then
+        cmp -s "$tmp" "$dest"
+        case $? in
+            0) exit 0 ;;
+            1) ;;
+            *) getexclude_log 'cannot compare lists'; exit 1 ;;
+        esac
+    fi
+
+    # nfqws2 reloads the exclusion list when its file signature changes.
+    if ! chmod 644 "$tmp" || ! mv -f "$tmp" "$dest"; then
+        getexclude_log 'could not replace the list'
+        exit 1
+    fi
+    getexclude_log 'updated the zapret2 exclusion list'
+)
