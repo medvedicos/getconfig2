@@ -28,7 +28,6 @@ NFQWS2_UDP_PKT_OUT=6
 NFQWS2_UDP_PKT_IN=0
 
 NFQWS2_OPT="
---debug=syslog
 --lua-init=@/opt/zapret2/lua/blobs.lua
 --filter-udp=443 --filter-l7=quic --hostlist-domains=googlevideo.com --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6 --new
 --filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --lua-desync=fake:blob=active_discord:repeats=6 --new
