@@ -21,7 +21,7 @@ DESYNC_MARK_POSTNAT=0x20000000
 
 NFQWS2_ENABLE=1
 NFQWS2_PORTS_TCP=443,2053,2083,2087,2096,8443
-NFQWS2_PORTS_UDP=19294-19344,50000-50100
+NFQWS2_PORTS_UDP=443,19294-19344,50000-50100
 NFQWS2_TCP_PKT_OUT=25
 NFQWS2_TCP_PKT_IN=10
 NFQWS2_UDP_PKT_OUT=6
@@ -29,8 +29,12 @@ NFQWS2_UDP_PKT_IN=0
 
 NFQWS2_OPT="
 --lua-init=@/opt/zapret2/lua/blobs.lua
+--filter-udp=443 --filter-l7=quic --hostlist-domains=googlevideo.com --payload=quic_initial --lua-desync=fake:blob=quic_google:repeats=6 --new
 --filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --lua-desync=fake:blob=active_discord:repeats=6 --new
---filter-tcp=443,2053,2083,2087,2096,8443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=x.com,twitter.com,t.co,twimg.com,discord.com,discord.gg,discord.media,discordapp.com,discordapp.net,gateway.discord.gg,cdn.discordapp.com,updates.discord.com,discordcdn.com,dis.gd --lua-desync=fakedsplit:pos=1:tcp_ack=-66000 --new
+--filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=play.google.com --lua-desync=multidisorder:pos=1,sniext+1,host+1,midsld-2,midsld,midsld+2,endhost-1 --lua-desync=fake:blob=tls_sferum:badsum:tcp_seq=-10000:tcp_ack=-66000:repeats=4 --new
+--filter-tcp=443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=rutracker.org,rutracker.cc,soundcloud.com,sndcdn.com,assets.web.soundcloud.cloud,playback.media-streaming.soundcloud.cloud --lua-desync=hostfakesplit:host=www.google.com:tcp_md5:tcp_ts=-600000:tcp_ts_up --new
+--filter-tcp=443,2053,2083,2087,2096,8443 --filter-l7=tls --payload=tls_client_hello --hostlist-domains=twimg.com,x.com,twitter.com,t.co,discord.com,discord.gg,discord.media,discordapp.com,discordapp.net,gateway.discord.gg,cdn.discordapp.com,updates.discord.com,discordcdn.com,dis.gd --lua-desync=fakedsplit:pos=1:tcp_ack=-66000 --new
+--filter-tcp=443 --filter-l7=tls --hostlist-domains=googlevideo.com --out-range=-s34228 --in-range=-s5556 --payload=all --lua-desync=circular:fails=2:time=300:retrans=3:nld=2:reset --in-range=x --payload=tls_client_hello --lua-desync=fake:blob=tls_google:tls_mod=rnd,dupsid,sni=fonts.google.com:tcp_seq=-10000:strategy=1 --lua-desync=multisplit:pos=1,midsld:seqovl=1:seqovl_pattern=tls_google:tcp_ts_up:strategy=1 --lua-desync=fake:blob=0x00000000:tcp_ack=-66000:repeats=2:strategy=2 --lua-desync=multisplit:pos=1,midsld:strategy=2 --lua-desync=hostfakesplit:host=ozon.ru:seqovl=sniext+3:seqovl_pattern=tls_google:badsum:tcp_md5:tcp_ts_up:strategy=3 --lua-desync=hostfakesplit:tcp_md5:tcp_ts_up:strategy=3 --new
 --filter-tcp=443,2053,2083,2087,2096,8443 --filter-l7=tls --payload=tls_client_hello --out-range=-s34228 --lua-desync=multidisorder:pos=1,sniext+1,host+1,midsld-2,midsld,midsld+2,endhost-1 --lua-desync=fake:blob=tls_sferum:badsum:tcp_seq=-10000:tcp_ack=-66000:repeats=4 --hostlist=/opt/zapret2/ipset/zapret-hosts-user.txt --hostlist-exclude=/opt/zapret2/ipset/zapret-hosts-user-exclude.txt --hostlist-auto=/opt/zapret2/ipset/zapret-hosts-auto.txt --hostlist-auto-fail-threshold=3 --hostlist-auto-fail-time=60 --hostlist-auto-retrans-threshold=3 --hostlist-auto-retrans-reset=1 --hostlist-auto-retrans-maxseq=32768 --hostlist-auto-incoming-maxseq=4096 --hostlist-auto-udp-in=0 --hostlist-auto-udp-out=0
 "
 
